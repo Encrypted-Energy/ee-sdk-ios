@@ -423,7 +423,7 @@ final class Engine {
             guard let self, let eid = parsed.eidHex else { return }
             let heardMillis = Int64(at.timeIntervalSince1970 * 1000)
             guard let fix = self.location.freshFix(nowMillis: heardMillis) else {
-                // No fix fresher than 25 s: drop, never stamp stale coords
+                // No fix fresher than 30 s: drop, never stamp stale coords
                 // (the 7/31 incident).
                 self.counters.droppedNoFix()
                 self.onChanged()

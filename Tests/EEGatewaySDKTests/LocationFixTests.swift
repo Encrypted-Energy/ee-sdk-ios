@@ -16,12 +16,12 @@ final class LocationFixTests: XCTestCase {
         XCTAssertTrue(fix.isFresh(nowMillis: fix.capturedAtMillis + 24_999))
     }
 
-    func testFreshAtExactly25s() {
-        XCTAssertTrue(fix.isFresh(nowMillis: fix.capturedAtMillis + 25_000))
+    func testFreshAtExactly30s() {
+        XCTAssertTrue(fix.isFresh(nowMillis: fix.capturedAtMillis + 30_000))
     }
 
-    func testStaleBeyond25s() {
-        XCTAssertFalse(fix.isFresh(nowMillis: fix.capturedAtMillis + 25_001))
+    func testStaleBeyond30s() {
+        XCTAssertFalse(fix.isFresh(nowMillis: fix.capturedAtMillis + 30_001))
     }
 
     func testFutureFixCountsAsFresh() {

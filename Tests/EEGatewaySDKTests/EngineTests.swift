@@ -183,7 +183,7 @@ final class EngineTests: XCTestCase {
         engine.start()
         drain(engine)
         let heardAt = Date()
-        location.fix = fix(ageSeconds: 30, at: Int64(heardAt.timeIntervalSince1970 * 1000))   // stale
+        location.fix = fix(ageSeconds: 31, at: Int64(heardAt.timeIntervalSince1970 * 1000))   // stale (past the 30 s gate)
 
         engine.workQueue.sync { radio.onPacket?(frame(eid: "98b628e"), -60, heardAt) }
         XCTAssertEqual(engine.queueDepth(), 0, "stale coords must never be stamped (7/31)")

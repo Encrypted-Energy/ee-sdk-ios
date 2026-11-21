@@ -19,15 +19,16 @@ struct LocationFix: Equatable {
     /// When the fix was captured (epoch millis) — becomes `position_at`.
     let capturedAtMillis: Int64
 
-    /// The 25 s staleness gate, same constant as iOS 1.2 fixForPacket and
-    /// the Pi worker's GPS TTL. A stale fix must never be stamped on a
+    /// The 30 s staleness gate, aligned with the downstream network
+    /// acceptance spec (fix ≤ 30 s old at hear-time while moving); 25 s
+    /// before that spec was known. A stale fix must never be stamped on a
     /// packet — that was the whole stale-location incident (7/31).
     /// Future-dated fixes (clock skew) count as fresh; the server clamps.
     func isFresh(nowMillis: Int64) -> Bool {
         nowMillis - capturedAtMillis <= Self.maxAgeMillis
     }
 
-    static let maxAgeSeconds: Int64 = 25
+    static let maxAgeSeconds: Int64 = 30
     static let maxAgeMillis: Int64 = maxAgeSeconds * 1000
 
     /// ee-web rejects accuracy_m > 10000; a >10 km fix is also useless.
