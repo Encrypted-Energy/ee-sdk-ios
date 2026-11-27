@@ -57,9 +57,9 @@ For you:
   and starts itself the moment your permission flow completes.
 - Info.plist: `NSBluetoothAlwaysUsageDescription`, your existing
   location usage strings, and the `bluetooth-central` background mode.
-  Add the `location` background mode if you want fixes while
-  backgrounded; without it the SDK still runs and reports, it just
-  drops packets it can't stamp.
+  Add the `location` background mode too: without it the fix stream
+  stops when your app leaves the foreground, the SDK drops what it
+  can't stamp, and backgrounded is where most coverage happens.
 
 ## Quickstart
 

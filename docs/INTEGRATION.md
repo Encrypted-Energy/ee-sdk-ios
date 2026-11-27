@@ -21,13 +21,29 @@ per day.
   fitness, automotive, and field-ops apps do).
 - Info.plist: `NSBluetoothAlwaysUsageDescription`, your existing location
   usage strings, and the `bluetooth-central` background mode. Add the
-  `location` background mode if you want fixes while backgrounded; without
-  it the SDK still runs and reports, it just drops packets it can't stamp.
+  `location` background mode too: without it the fix stream stops when
+  your app leaves the foreground, the SDK drops what it can't stamp, and
+  backgrounded is where most coverage happens.
 
 ## Install
 
 Xcode → File → Add Package Dependencies → this repository. One product:
 `EEGatewaySDK`.
+
+## Earning while the app is closed
+
+Most coverage happens while the phone rides in a pocket with your app
+backgrounded. With `bluetooth-central` and `location` both declared, the
+SDK keeps hearing, stamping, and forwarding there, and there's no
+keep-alive trick to add: the 2 background modes are the whole story on
+iOS.
+
+Expect backgrounded phones to report slower than foregrounded ones. iOS
+coalesces background BLE delivery, so the same beacon traffic surfaces
+at a lower rate; the packets still land. Low Power Mode parks the scanner
+until it lifts, and heartbeats report the pause as `scan_mode: "paused"`.
+A force-quit stops everything until the next launch, so on your dashboard
+it reads as the gateway going quiet.
 
 ## Identity: two modes
 
