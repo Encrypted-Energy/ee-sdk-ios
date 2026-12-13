@@ -49,19 +49,34 @@ it reads as the gateway going quiet.
 
 **Gateway token (production).** Your backend provisions one gateway per
 device through the EE Org API and hands each device its `ee_live_` token
-over your own authenticated channel:
+over your own authenticated channel. Same pattern as push-token
+registration: one call per install, ever — the SDK persists the token in
+the Keychain, so later launches never touch this endpoint.
 
-```
-POST /api/v1/org/gateways
-Authorization: Bearer <your org API key>
-{ "name": "van-042" }
-→ { "gateway": { ... }, "token": { "key": "ee_live_..." } }
+```bash
+curl -X POST https://encryptedenergy.com/api/v1/org/gateways \
+  -H "Authorization: Bearer $EE_ORG_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "van-042"}'
 ```
 
-The org key stays on your servers. The device token is proven against the
+```json
+{
+  "ok": true,
+  "gateway": { "uuid": "...", "public_id": "ee_gw_...", "name": "van-042", "status": "pending" },
+  "token": { "id": 42, "name": "van-042 initial token", "key": "ee_live_..." }
+}
+```
+
+`token.key` is plaintext exactly once, in this response; store it on
+your backend keyed to the install so a reinstall gets its existing
+token back instead of minting an orphan gateway. The org key stays on
+your servers. The device token is proven against the
 server before it's ever persisted, so a revoked or mistyped token can't
 poison a phone. Rotation: hand the device a new token, call
-`configure` + `start` again.
+`configure` + `start` again. Every endpoint (list, show, rotate,
+revoke) is in the
+[org API reference](https://encryptedenergy.com/docs#org-api).
 
 API-created gateways default to `"email_alerts": false`: fleet installs
 go quiet every shift end, and nobody wants a thousand outage emails. Pass

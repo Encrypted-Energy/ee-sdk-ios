@@ -65,15 +65,38 @@ For you:
 
 1. **Create an org** at [encryptedenergy.com](https://encryptedenergy.com/sign-up)
    and mint an org API key (`ee_org_…`) under Settings → API Keys.
-2. **Provision one gateway per install** from your backend: the org
-   key never ships in your binary:
+2. **Provision one gateway per install** from your backend. Same
+   pattern as push-token registration: when a user opts in, your app
+   asks your backend for a token, your backend makes one call to the
+   EE org API, and the resulting `ee_live_…` token goes back down to
+   that device. One call per install, ever: the SDK persists the
+   token in the Keychain, so later launches never touch this
+   endpoint. The org key stays on your servers and never ships in
+   your binary.
 
+   ```bash
+   curl -X POST https://encryptedenergy.com/api/v1/org/gateways \
+     -H "Authorization: Bearer $EE_ORG_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{"name": "install-8f3a"}'
    ```
-   POST https://encryptedenergy.com/api/v1/org/gateways
-   Authorization: Bearer ee_org_...
-   { "name": "install-8f3a" }
-   → { "gateway": { ... }, "token": { "key": "ee_live_..." } }
+
+   ```json
+   {
+     "ok": true,
+     "gateway": { "uuid": "...", "public_id": "ee_gw_...", "name": "install-8f3a", "status": "pending" },
+     "token": { "id": 42, "name": "install-8f3a initial token", "key": "ee_live_..." }
+   }
    ```
+
+   `name` is any label that helps you find the install on your
+   dashboard. `token.key` is plaintext exactly once, in this
+   response, so store it on your backend keyed to the user or
+   install: a reinstall wipes the app's local state, and handing
+   back the stored token keeps one gateway per install instead of
+   minting an orphan per reinstall. Every endpoint (list, show,
+   rotate, revoke) is in the
+   [org API reference](https://encryptedenergy.com/docs#org-api).
 
 3. **Install the package.** Xcode → File → Add Package Dependencies →
    `https://github.com/Encrypted-Energy/ee-sdk-ios.git`, rule Up to
