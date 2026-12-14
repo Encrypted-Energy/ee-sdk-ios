@@ -31,6 +31,25 @@ public enum EEConfig: Equatable {
     ///   - baseUrl: ee-web base URL; leave as ``defaultBaseUrl``.
     case selfMint(deviceName: String?, baseUrl: String)
 
+    /// Enrollment mode (backend-free org attribution). The partner ships a
+    /// NON-SECRET org enrollment key (`ee_enroll_...`, minted in ee-web org
+    /// settings) compiled into their app. On first run the device self-mints
+    /// a gateway INTO the partner's existing org through POST /api/v1/enroll,
+    /// so every install credits one org with no provisioning backend and no
+    /// claim step. Unlike ``selfMint(deviceName:baseUrl:)`` it does not create
+    /// a fresh org per device, so fleet economics are correct.
+    ///
+    /// The key is safe in the binary: bounty credit is server-deduped, so a
+    /// leaked key can mint junk gateways but cannot steal payouts, and the
+    /// partner can revoke it in org settings.
+    ///
+    /// - Parameters:
+    ///   - enrollmentKey: the partner's `ee_enroll_...` org key.
+    ///   - deviceName: name to register the gateway under; nil means use the
+    ///     device model read at mint time.
+    ///   - baseUrl: ee-web base URL; leave as ``defaultBaseUrl``.
+    case enrollment(enrollmentKey: String, deviceName: String?, baseUrl: String)
+
     /// Production ee-web.
     public static let defaultBaseUrl = "https://encryptedenergy.com"
 
@@ -44,12 +63,18 @@ public enum EEConfig: Equatable {
         .selfMint(deviceName: deviceName, baseUrl: defaultBaseUrl)
     }
 
+    /// ``enrollment(enrollmentKey:deviceName:baseUrl:)`` against production ee-web.
+    public static func enrollment(enrollmentKey: String, deviceName: String? = nil) -> EEConfig {
+        .enrollment(enrollmentKey: enrollmentKey, deviceName: deviceName, baseUrl: defaultBaseUrl)
+    }
+
     /// ee-web base URL every network call hangs off. Override only for
     /// staging.
     public var baseUrl: String {
         switch self {
         case .gatewayToken(_, let baseUrl): return baseUrl
         case .selfMint(_, let baseUrl): return baseUrl
+        case .enrollment(_, _, let baseUrl): return baseUrl
         }
     }
 }

@@ -26,10 +26,18 @@ final class InMemoryTokenStore: TokenStore {
     private let lock = NSLock()
     private var token: String?
     private var gatewayName: String?
+    private var storedInstallId: String?
 
     func load() -> String? { lock.lock(); defer { lock.unlock() }; return token }
     func save(_ token: String) { lock.lock(); defer { lock.unlock() }; self.token = token }
     func clear() { lock.lock(); defer { lock.unlock() }; token = nil; gatewayName = nil }
     func loadGatewayName() -> String? { lock.lock(); defer { lock.unlock() }; return gatewayName }
     func saveGatewayName(_ name: String) { lock.lock(); defer { lock.unlock() }; gatewayName = name }
+    func installId() -> String {
+        lock.lock(); defer { lock.unlock() }
+        if let existing = storedInstallId { return existing }
+        let fresh = UUID().uuidString
+        storedInstallId = fresh
+        return fresh
+    }
 }

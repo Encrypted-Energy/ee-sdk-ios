@@ -251,6 +251,7 @@ final class Engine {
         switch config {
         case .gatewayToken(let token, _): return tokenStore.load() != token
         case .selfMint: return tokenStore.load() == nil
+        case .enrollment: return tokenStore.load() == nil
         }
     }
 
@@ -270,6 +271,25 @@ final class Engine {
             switch await TokenProvision.selfMint(
                 deviceName: deviceName ?? defaultDeviceName(),
                 mint: mint,
+                persist: { token, name in
+                    self.tokenStore.save(token)
+                    self.tokenStore.saveGatewayName(name)
+                }
+            ) {
+            case .provisioned: return .provisioned
+            case .rejected: return .rejected
+            case .retry: return .retry
+            }
+        case .enrollment(let enrollmentKey, let deviceName, let baseUrl):
+            switch await TokenProvision.enroll(
+                enroll: {
+                    await EEClient.enroll(
+                        enrollmentKey: enrollmentKey,
+                        deviceName: deviceName ?? self.defaultDeviceName(),
+                        installId: self.tokenStore.installId(),
+                        baseUrl: baseUrl
+                    )
+                },
                 persist: { token, name in
                     self.tokenStore.save(token)
                     self.tokenStore.saveGatewayName(name)

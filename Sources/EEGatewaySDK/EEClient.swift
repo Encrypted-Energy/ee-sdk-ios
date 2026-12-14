@@ -118,6 +118,32 @@ final class EEClient {
         return mapMint(code: code, body: String(data: data, encoding: .utf8), fallbackName: deviceName)
     }
 
+    /// POST /api/v1/enroll (ee-web) — enrollment mode (EEConfig.enrollment).
+    /// Exchanges a non-secret org enrollment key for a gateway + token under
+    /// the key's org. `installId` makes the call idempotent: a retry with the
+    /// same id returns the same gateway, so a lost response never doubles the
+    /// fleet. The response shape matches /devices, so `mapMint` maps it; a 422
+    /// (unknown/revoked key) is rejected, not retried.
+    static func enroll(
+        enrollmentKey: String,
+        deviceName: String,
+        installId: String,
+        baseUrl: String = EEConfig.defaultBaseUrl,
+        transport: Transport = EEClient.urlSessionTransport
+    ) async -> MintResult {
+        let body = (try? Json.obj([
+            ("enrollment_key", enrollmentKey),
+            ("platform", "ios"),
+            ("device_name", deviceName),
+            ("install_id", installId),
+        ])) ?? "{}"
+        guard let request = makeRequest("POST", baseUrl: baseUrl, path: "/api/v1/enroll", token: nil, body: body, tag: "enroll") else {
+            return .transient
+        }
+        guard let (data, code) = await transport(request) else { return .transient }
+        return mapMint(code: code, body: String(data: data, encoding: .utf8), fallbackName: deviceName)
+    }
+
     // MARK: - Pure response mappers (status + body -> outcome)
 
     /// The shared worker status mapping; `onOk` shapes the 2xx result.

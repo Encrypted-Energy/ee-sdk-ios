@@ -16,10 +16,17 @@ protocol TokenStore: AnyObject {
     /// Best-effort, like the Android save: a storage failure leaves the
     /// previous state and the next start()'s provisioning reconciles.
     func save(_ token: String)
-    /// Removes token AND gateway name.
+    /// Removes token AND gateway name. Does NOT remove the install id: a
+    /// re-enroll of the same install must converge on its existing gateway,
+    /// not fork a new one.
     func clear()
     func loadGatewayName() -> String?
     func saveGatewayName(_ name: String)
+    /// Stable per-install id for enrollment idempotency. Generated once and
+    /// reused for the life of the install, so a retry after a lost /enroll
+    /// response returns the SAME gateway. Not a secret (a random UUID), but
+    /// it rides the Keychain beside the token for one storage surface.
+    func installId() -> String
 }
 
 #if canImport(Security)
@@ -40,6 +47,7 @@ final class KeychainTokenStore: TokenStore {
     private static let service = "com.encryptedenergy.sdk"
     private static let tokenAccount = "ee_live_token"
     private static let nameAccount = "gateway_name"
+    private static let installIdAccount = "install_id"
 
     func load() -> String? { read(Self.tokenAccount) }
 
@@ -53,6 +61,13 @@ final class KeychainTokenStore: TokenStore {
     func loadGatewayName() -> String? { read(Self.nameAccount) }
 
     func saveGatewayName(_ name: String) { write(Self.nameAccount, name) }
+
+    func installId() -> String {
+        if let existing = read(Self.installIdAccount) { return existing }
+        let fresh = UUID().uuidString
+        write(Self.installIdAccount, fresh)
+        return fresh
+    }
 
     // MARK: - SecItem plumbing (upsert/read/delete, app-parity)
 

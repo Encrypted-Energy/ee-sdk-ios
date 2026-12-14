@@ -111,4 +111,38 @@ final class TokenProvisionTests: XCTestCase {
         XCTAssertEqual(out, .retry)
         XCTAssertFalse(persisted)
     }
+
+    // MARK: enroll
+
+    func testEnrolledKeyAndNamePersist() async {
+        var token: String?
+        var name: String?
+        let out = await TokenProvision.enroll(
+            enroll: { .minted(apiKey: "ee_live_enrolled", gatewayName: "brave-harbor-9") },
+            persist: { t, n in token = t; name = n }
+        )
+        XCTAssertEqual(out, .provisioned(gatewayName: "brave-harbor-9"))
+        XCTAssertEqual(token, "ee_live_enrolled")
+        XCTAssertEqual(name, "brave-harbor-9")
+    }
+
+    func testRejectedEnrollNeverPersists() async {
+        var persisted = false
+        let out = await TokenProvision.enroll(
+            enroll: { .rejected(reason: "invalid_enrollment_key") },
+            persist: { _, _ in persisted = true }
+        )
+        XCTAssertEqual(out, .rejected(reason: "invalid_enrollment_key"))
+        XCTAssertFalse(persisted)
+    }
+
+    func testTransientEnrollNeverPersists() async {
+        var persisted = false
+        let out = await TokenProvision.enroll(
+            enroll: { .transient },
+            persist: { _, _ in persisted = true }
+        )
+        XCTAssertEqual(out, .retry)
+        XCTAssertFalse(persisted)
+    }
 }

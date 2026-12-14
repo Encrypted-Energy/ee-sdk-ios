@@ -77,4 +77,25 @@ enum TokenProvision {
             return .retry
         }
     }
+
+    /// Enrollment (EEConfig.enrollment): one enroll call against the partner's
+    /// org key; persist key + name only on minted. Same verify-free,
+    /// persist-on-yes contract as `selfMint` — the server that accepted the
+    /// enroll vouches for the token it returned. `enroll` is
+    /// `EEClient.enroll(...)` in production; the caller supplies the stable
+    /// installId so a lost-response retry converges on the same gateway.
+    static func enroll(
+        enroll: () async -> EEClient.MintResult,
+        persist: (_ token: String, _ gatewayName: String) -> Void
+    ) async -> MintOutcome {
+        switch await enroll() {
+        case .minted(let apiKey, let gatewayName):
+            persist(apiKey, gatewayName)
+            return .provisioned(gatewayName: gatewayName)
+        case .rejected(let reason):
+            return .rejected(reason: reason)
+        case .transient:
+            return .retry
+        }
+    }
 }
