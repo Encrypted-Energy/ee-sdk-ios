@@ -45,9 +45,32 @@ until it lifts, and heartbeats report the pause as `scan_mode: "paused"`.
 A force-quit stops everything until the next launch, so on your dashboard
 it reads as the gateway going quiet.
 
-## Identity: two modes
+## Identity: three modes
 
-**Gateway token (production).** Your backend provisions one gateway per
+**Enrollment (production, no backend).** You generate one non-secret
+enrollment key in your org settings and compile it into your app. Every
+install registers itself into your org on first run. No token server, no
+per-device provisioning, no claim step.
+
+```swift
+EEGateway.configure(.enrollment(enrollmentKey: "ee_enroll_..."))
+try EEGateway.start()
+```
+
+That's the whole integration. The SDK generates a stable install id,
+calls the enroll endpoint, stores the returned `ee_live_` token in the
+Keychain, and reuses it on every later launch. A reinstall re-enrolls
+and the install id converges on the same gateway, so you don't collect
+orphans.
+
+The key is safe to ship in your binary. Bounty credit is deduped on our
+side, so a leaked key can register junk gateways but can't earn or steal
+anything, and you can revoke it in org settings any time. Generate,
+label, and revoke keys at Settings, App enrollment keys. Pick this mode
+unless you already run a backend that wants to name and manage each
+gateway itself.
+
+**Gateway token (production, managed fleet).** Your backend provisions one gateway per
 device through the EE Org API and hands each device its `ee_live_` token
 over your own authenticated channel. Same pattern as push-token
 registration: one call per install, ever — the SDK persists the token in
@@ -83,8 +106,10 @@ go quiet every shift end, and nobody wants a thousand outage emails. Pass
 `"email_alerts": true` on create to opt a specific gateway in.
 
 **Self-mint (demo).** `EEGateway.configure(.selfMint())` and the device
-creates its own identity on first run. Great for kicking the tires; not the
-production path (per-device orgs skew fleet economics).
+creates its own identity on first run. Great for kicking the tires, but
+it mints a fresh org per device, which skews fleet payouts, so it isn't
+a production path. Use Enrollment instead when you want no backend but
+correct economics.
 
 ## The contract
 
